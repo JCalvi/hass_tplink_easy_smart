@@ -1,3 +1,13 @@
+## 0.5.2
+
+- Remove the deprecated `CONN_CLASS_LOCAL_POLL` import and legacy config-flow connection class ahead of Home Assistant Core 2027.5.0. The manifest continues to declare `local_polling`.
+- Add a regression check preventing the obsolete connection-class declarations from returning.
+- No changes to switch polling, controls, configuration entries or entity IDs. Thanks to wecoyote5 for reporting the warning on the Home Assistant Community forum.
+
+Requires Home Assistant 2026.10.4 or newer.
+
+**Full Changelog**: https://github.com/JCalvi/hass_tplink_easy_smart/compare/v0.5.1...v0.5.2
+
 ## 0.5.1
 
 - Verify switch identity during setup, polling, and before control commands.

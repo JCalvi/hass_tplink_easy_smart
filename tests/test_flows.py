@@ -1,3 +1,5 @@
+import json
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock, patch
 import pytest
@@ -10,6 +12,20 @@ from custom_components.tplink_easy_smart.config_flow import (
 from custom_components.tplink_easy_smart.client.coreapi import AuthenticationError
 from custom_components.tplink_easy_smart.const import CONF_SWITCH_MAC, DOMAIN
 from conftest import make_entry
+
+
+def test_config_flow_uses_manifest_iot_class():
+    """Do not depend on connection-class constants removed in HA 2027.5."""
+    integration = (
+        Path(__file__).resolve().parents[1]
+        / "custom_components"
+        / DOMAIN
+    )
+    source = (integration / "config_flow.py").read_text(encoding="utf-8")
+    assert "CONN_CLASS_" not in source
+    assert "CONNECTION_CLASS" not in source
+    manifest = json.loads((integration / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["iot_class"] == "local_polling"
 
 
 async def test_user_flow_authentication_and_duplicate_name(hass):

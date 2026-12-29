@@ -6,7 +6,7 @@ from yarl import URL
 
 import voluptuous as vol
 
-from homeassistant.config_entries import CONN_CLASS_LOCAL_POLL, ConfigFlow, OptionsFlow
+from homeassistant.config_entries import ConfigFlow, OptionsFlow
 from homeassistant.const import (
     CONF_HOST,
     CONF_NAME,
@@ -163,7 +163,6 @@ class TpLinkControllerConfigFlow(ConfigFlow, domain=DOMAIN):
     """TpLinkControllerConfigFlow class"""
 
     VERSION = 2
-    CONNECTION_CLASS = CONN_CLASS_LOCAL_POLL
 
     def __init__(self):
         """Initialize."""
