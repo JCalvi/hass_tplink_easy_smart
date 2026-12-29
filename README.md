@@ -6,6 +6,8 @@ Home Assistant custom component for control TP-Link Easy Smart switches over LAN
 
 **Requires Home Assistant 2026.10.4 or newer.**
 
+Version 0.5.2 removes the deprecated `CONN_CLASS_LOCAL_POLL` reference ahead of its removal in Home Assistant Core 2027.5. The integration remains local polling; no reconfiguration is required.
+
 [![hacs_badge](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://github.com/hacs/integration)
 [![License](https://img.shields.io/github/license/jcalvi/hass_tplink_easy_smart)](https://github.com/jcalvi/hass_tplink_easy_smart/blob/master/LICENSE.md)
 
