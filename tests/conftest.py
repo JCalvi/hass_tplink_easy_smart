@@ -66,6 +66,11 @@ async def switch_server():
         "writes": [],
         "login_code": "0",
         "require_login_page_cookie": False,
+        # TL-SG108E v3 (firmware 1.0.0 Build 20171214): no cookies, the switch
+        # remembers the client, and logon.cgi answers 401 even on success.
+        "cookieless": False,
+        "logged_in": False,
+        "keeps_session": True,
     }
 
     def page(**variables):
@@ -81,6 +86,18 @@ async def switch_server():
 
     async def handle(request):
         path = request.path[1:]
+        cookieless = state["cookieless"]
+        if cookieless:
+            if path == "logon.cgi":
+                state["logins"] += 1
+                if state["login_code"] == "0":
+                    state["logged_in"] = state["keeps_session"]
+            if path == "logon.cgi" or not state["logged_in"]:
+                code = state["login_code"] if path == "logon.cgi" else "0"
+                return web.Response(
+                    status=401,
+                    text=f"<script>var logonInfo = new Array(\n{code},\n0,0);</script>",
+                )
         if not path and state["require_login_page_cookie"]:
             response = web.Response(text="Login page")
             response.set_cookie("H_P_SSID", "pending")
@@ -100,7 +117,9 @@ async def switch_server():
             return response
         if path in state["status"]:
             return web.Response(status=state["status"][path], text="server error")
-        if state["expired"] or request.cookies.get("session") != "valid":
+        if not cookieless and (
+            state["expired"] or request.cookies.get("session") != "valid"
+        ):
             state["expired"] = False
             return web.Response(text='<script>var logonInfo = new Array("5");</script>')
         if path == "SystemInfoRpm.htm":

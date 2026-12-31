@@ -109,6 +109,40 @@ async def test_login_rejections(switch_server, code, reason):
     assert ex.value.reason_code == reason
 
 
+async def test_cookieless_switch_answering_401_to_a_successful_login(switch_server):
+    api, state, _ = switch_server
+    state["cookieless"] = True
+
+    assert (await api.get_device_info()).mac == "aa:bb:cc:dd:ee:ff"
+    assert len(await api.get_port_states()) == 2
+    assert state["logins"] == 1
+
+    state["logged_in"] = False
+    assert (await api.get_device_info()).mac == "aa:bb:cc:dd:ee:ff"
+    assert state["logins"] == 2
+
+
+async def test_cookieless_switch_rejects_bad_password(switch_server):
+    api, state, _ = switch_server
+    state["cookieless"] = True
+    state["login_code"] = "1"
+
+    with pytest.raises(AuthenticationError) as ex:
+        await api.get_device_info()
+    assert ex.value.reason_code == "auth_invalid_credentials"
+
+
+async def test_401_login_without_a_session_is_a_failure(switch_server):
+    api, state, _ = switch_server
+    state["cookieless"] = True
+    state["keeps_session"] = False
+
+    with pytest.raises(AuthenticationError) as ex:
+        await api.authenticate()
+    assert ex.value.reason_code == "auth_general"
+    assert not api._core_api._is_initialized
+
+
 async def test_disconnect_reconnect_and_concurrency(switch_server):
     api, state, _ = switch_server
     await asyncio.gather(

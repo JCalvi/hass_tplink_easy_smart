@@ -11,6 +11,8 @@ import aiohttp
 import json5
 from yarl import URL
 
+from .const import URL_DEVICE_INFO
+
 TIMEOUT: Final = 5.0
 APICALL_ERRCODE_UNAUTHORIZED = -2
 APICALL_ERRCODE_REQUEST = -3
@@ -291,7 +293,8 @@ class TpLinkWebApi:
                 {"username": self._user, "password": self._password, "logon": "Login"},
             )
             result = await _get_response_text(response)
-            if response.status != 200:
+            # Some firmware (TL-SG108E v3) answers 401 even to a successful login.
+            if response.status not in (200, 401):
                 raise AuthenticationError(
                     f"POST logon.cgi returned HTTP {response.status}", AUTH_FAILURE_GENERAL
                 )
@@ -309,6 +312,9 @@ class TpLinkWebApi:
                 raise AuthenticationError(
                     "Login rejected", reasons.get(items[0], AUTH_FAILURE_GENERAL)
                 )
+            # A logged-out page is also a 401 with result 0, so prove the session.
+            if response.status == 401:
+                await self._verify_session()
             self._is_initialized = True
         except AuthenticationError as ex:
             _LOGGER.debug("Switch login failed: %s", ex)
@@ -324,6 +330,15 @@ class TpLinkWebApi:
             raise AuthenticationError(
                 "Unable to read login response", AUTH_FAILURE_GENERAL
             ) from ex
+
+    async def _verify_session(self):
+        response = await self._get_raw(URL_DEVICE_INFO)
+        if not _check_authorized(response, await _get_response_text(response)):
+            raise AuthenticationError(
+                f"No session after login: GET {URL_DEVICE_INFO} returned HTTP "
+                f"{response.status}",
+                AUTH_FAILURE_GENERAL,
+            )
 
     async def _request(self, method, path, data=None, check_authorized=None):
         async with self._call_locker:
